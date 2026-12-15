@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	kafkav1 "github.com/scholzj/strimzi-go/pkg/apis/kafka.strimzi.io/v1"
-	"github.com/scholzj/strimzi-go/pkg/client/clientset/versioned/fake"
 	"github.com/stretchr/testify/assert"
+	kafkav1 "github.com/strimzi/go/pkg/apis/kafka.strimzi.io/v1"
+	"github.com/strimzi/go/pkg/client/clientset/versioned/fake"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	k8stesting "k8s.io/client-go/testing"

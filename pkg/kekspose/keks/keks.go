@@ -22,8 +22,8 @@ import (
 	"log/slog"
 	"slices"
 
-	strimziapi "github.com/scholzj/strimzi-go/pkg/apis/kafka.strimzi.io/v1"
-	strimziclient "github.com/scholzj/strimzi-go/pkg/client/clientset/versioned"
+	strimziapi "github.com/strimzi/go/pkg/apis/kafka.strimzi.io/v1"
+	strimziclient "github.com/strimzi/go/pkg/client/clientset/versioned"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
