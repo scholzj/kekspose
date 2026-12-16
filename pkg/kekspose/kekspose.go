@@ -33,7 +33,7 @@ import (
 	keks2 "github.com/scholzj/kekspose/pkg/kekspose/keks"
 	"github.com/scholzj/proksy"
 	"github.com/scholzj/proksy/filter"
-	strimzi "github.com/scholzj/strimzi-go/pkg/client/clientset/versioned"
+	strimzi "github.com/strimzi/go/pkg/client/clientset/versioned"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"

@@ -18,5 +18,5 @@
 - Keksposé only supports listeners without TLS encryption. Tests in `pkg/kekspose/keks/keks_test.go` cover this and other cluster-discovery edge cases.
 - Port mappings are intentionally sorted by broker node ID before assigning ports or printing bootstrap addresses. Preserve that stable ordering.
 - The repo root may contain ignored build outputs like `kekspose` or `kekspose-*`; do not treat them as source files.
-- Toolchain is aligned on Go `1.25`: `go.mod` declares `1.25.0`, and GitHub Actions uses `1.25.x`.
+- Toolchain is aligned on Go `1.27`: `go.mod` declares `1.27.0`, and GitHub Actions uses `1.27.x`.
 - Tagged builds generate Homebrew-ready `tar.gz` archives, `checksums.txt`, and both `kekspose.rb` and `kekspose@<version>.rb` formulas via `hack/package-release.sh` and `hack/render-homebrew-formula.sh`.
