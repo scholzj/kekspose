@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -150,3 +151,68 @@ func generateTestCertificate(t *testing.T) tls.Certificate {
 }
 
 var _ httpstream.Stream = (*testStream)(nil)
+
+type setupStream struct {
+	httpstream.Stream
+	reset chan struct{}
+}
+
+func (s *setupStream) Reset() error { close(s.reset); return nil }
+func (s *setupStream) Close() error { return nil }
+func (s *setupStream) Read([]byte) (int, error) {
+	// Closing the write side does not unblock a read. Reset does.
+	<-s.reset
+	return 0, io.ErrClosedPipe
+}
+func (s *setupStream) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+type setupConnection struct {
+	httpstream.Connection
+	first                   http.Header
+	errorStream, dataStream *setupStream
+}
+
+func (c *setupConnection) CreateStream(h http.Header) (httpstream.Stream, error) {
+	if c.first == nil {
+		c.first = h
+		return c.errorStream, nil
+	}
+	if c.dataStream == nil {
+		return nil, io.ErrClosedPipe
+	}
+	return c.dataStream, nil
+}
+
+func (c *setupConnection) RemoveStreams(...httpstream.Stream) {}
+
+func TestFailedStreamSetup(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		createData bool
+	}{
+		{"data stream creation", false},
+		{"TLS handshake", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// synctest also checks that the error reader exits after setup fails.
+			synctest.Test(t, func(t *testing.T) {
+				streams := &setupConnection{errorStream: &setupStream{reset: make(chan struct{})}}
+				if tc.createData {
+					streams.dataStream = &setupStream{reset: make(chan struct{})}
+				}
+				pf := ProxiedForwarder{streamConn: streams, useTLS: true}
+				local, peer := net.Pipe()
+				defer peer.Close()
+				pf.handleConnection(local, ProxiedPort{Local: 50000, Remote: 9092})
+				assert.Equal(t, "error", streams.first.Get("streamType"))
+				if tc.createData {
+					select {
+					case <-streams.dataStream.reset:
+					default:
+						t.Error("data stream was not reset")
+					}
+				}
+			})
+		})
+	}
+}

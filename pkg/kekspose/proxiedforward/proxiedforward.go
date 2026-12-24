@@ -364,7 +364,8 @@ func (pf *ProxiedForwarder) handleConnection(conn net.Conn, port ProxiedPort) {
 	errorStream.Close()
 	defer pf.streamConn.RemoveStreams(errorStream)
 
-	errorChan := make(chan error)
+	// Setup may fail before the handler can receive the error.
+	errorChan := make(chan error, 1)
 	go func() {
 		message, err := io.ReadAll(errorStream)
 		switch {
@@ -377,9 +378,11 @@ func (pf *ProxiedForwarder) handleConnection(conn net.Conn, port ProxiedPort) {
 	}()
 
 	// create data stream
+	headers = headers.Clone()
 	headers.Set(v1.StreamType, v1.StreamTypeData)
 	dataStream, err := pf.streamConn.CreateStream(headers)
 	if err != nil {
+		_ = errorStream.Reset()
 		runtime.HandleError(fmt.Errorf("error creating forwarding stream for port %d -> %d: %v", port.Local, port.Remote, err))
 		return
 	}
@@ -387,6 +390,8 @@ func (pf *ProxiedForwarder) handleConnection(conn net.Conn, port ProxiedPort) {
 
 	brokerConn, err := establishBrokerConn(dataStream, pf.useTLS)
 	if err != nil {
+		_ = dataStream.Reset()
+		_ = errorStream.Reset()
 		runtime.HandleError(fmt.Errorf("error establishing TLS for port %d -> %d: %v", port.Local, port.Remote, err))
 		return
 	}
