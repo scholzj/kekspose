@@ -88,17 +88,20 @@ func findKafka(strimzi strimziclient.Interface, namespace string, clusterName st
 }
 
 func isKafkaReady(kafka *strimziapi.Kafka) bool {
-	if kafka.Status != nil && kafka.Status.Conditions != nil && len(kafka.Status.Conditions) > 0 {
-		for _, condition := range kafka.Status.Conditions {
-			if condition.Type == "Ready" && condition.Status == "True" {
-				return true
-			}
-		}
-
-		return false
-	} else {
+	if kafka.Status == nil {
 		return false
 	}
+	// A Ready condition from before a spec change does not describe the new listeners.
+	// Preserve compatibility with status objects that omit observedGeneration.
+	if observed := kafka.Status.ObservedGeneration; observed > 0 && observed < kafka.Generation {
+		return false
+	}
+	for _, condition := range kafka.Status.Conditions {
+		if condition.Type == "Ready" && condition.Status == "True" {
+			return true
+		}
+	}
+	return false
 }
 
 func findListener(kafka *strimziapi.Kafka, listenerName string, allowInsecureTLS bool) (*strimziapi.GenericKafkaListener, error) {
